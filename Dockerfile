@@ -53,12 +53,14 @@ ENV DOGECOIN_DATA=/var/lib/dogecoin \
     DATADIR=/var/lib/dogecoin \
     CHAIN=mainnet \
     RPC_PORT=22555 \
-    P2P_PORT=22556
+    P2P_PORT=22556 \
+    ZMQ_PORT=28000 \
+    CONF=/var/lib/dogecoin/dogecoin.conf
 
 RUN set -eux; \
     apt-get update; \
     # bash is required for the wrapper's shebang (#!/usr/bin/env bash)
-    apt-get install -y --no-install-recommends bash ca-certificates; \
+    apt-get install -y --no-install-recommends bash ca-certificates gettext-base; \
     rm -rf /var/lib/apt/lists/*; \
     groupadd --system doge; \
     useradd --system --no-create-home --gid doge --home-dir "${DOGECOIN_DATA}" doge; \
@@ -70,6 +72,13 @@ COPY --from=builder /closure-root/nix /nix
 
 # Copy the wrapper onto PATH
 COPY --from=builder /out/bin/dogecoind /usr/local/bin/dogecoind
+
+# Copy dogecoin.conf template and set ownership
+COPY dogecoin.conf /usr/local/share/dogecoin.conf.template
+RUN chown doge:doge /usr/local/share/dogecoin.conf.template
+# Copy entrypoint script and make it executable
+COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+RUN chmod +x /usr/local/bin/docker-entrypoint.sh
 
 # Expose Dogecoin mainnet ports:
 # - 22556: P2P
@@ -85,9 +94,5 @@ USER doge
 # Stop the container cleanly on SIGTERM
 STOPSIGNAL SIGTERM
 
-# By default, run the daemon. Pass arguments at `docker run` time if needed.
-# Example:
-#   docker run -v doge-data:/var/lib/dogecoin -p 22556:22556 -p 22555:22555 IMAGE \
-#     dogecoind -printtoconsole -datadir=/var/lib/dogecoin
-ENTRYPOINT ["dogecoind"]
-CMD []
+ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
+CMD ["dogecoind"]
