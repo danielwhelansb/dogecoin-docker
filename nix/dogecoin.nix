@@ -31,29 +31,9 @@ let
     export ZMQ_PORT="''${ZMQ_PORT:-28000}"
     export CHAIN="''${CHAIN:-mainnet}"
     export DATADIR="''${DATADIR:-/tmp/dogecoin$INSTANCE_ID}"
+    export CONF"''${DATADIR:-/tmp/dogecoin$INSTANCE_ID.conf"
 
-    CONF="/tmp/dogecoin$INSTANCE_ID.conf"
-
-    mkdir -p "$DATADIR"
-
-    touch "$CONF"
-
-    echo "server=1" >> $CONF
-    echo "rpcuser=$RPC_USER" >> $CONF
-    echo "rpcpassword=$RPC_PASSWORD" >> $CONF
-    echo "rpcport=$RPC_PORT" >> $CONF
-    echo "listen=1" >> $CONF
-    echo "port=$P2P_PORT" >> $CONF
-    echo "txindex=1" >> $CONF
-
-    if [ "$CHAIN" = "regtest" ]; then
-      echo "regtest=1" >> $CONF
-      echo "acceptnonstdtxn=1" >> $CONF
-    fi
-
-    if [ "$CHAIN" = "testnet" ]; then
-      echo "testnet=1" >> $CONF
-    fi
+    mkdir -p "$DATADIR" || true
 
     exec ${dogecoin}/bin/dogecoind \
       -printtoconsole \
